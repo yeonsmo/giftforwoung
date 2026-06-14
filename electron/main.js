@@ -10,7 +10,7 @@
 // .env file placed next to the executable or in the app's userData directory, so
 // they are not bundled into the distributed binary.
 
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, shell, dialog } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
@@ -83,7 +83,15 @@ function waitForServer(url, attempts = 80) {
     const tryOnce = (left) => {
       const req = http.get(url, (res) => {
         res.resume();
-        resolve();
+        const status = res.statusCode || 0;
+        // Only treat a healthy (2xx/3xx) response as "ready".
+        if (status >= 200 && status < 400) {
+          resolve();
+        } else if (left <= 0) {
+          reject(new Error(`로컬 서버가 정상 상태가 아닙니다 (HTTP ${status})`));
+        } else {
+          setTimeout(() => tryOnce(left - 1), 500);
+        }
       });
       req.on("error", () => {
         if (left <= 0) {
@@ -109,8 +117,17 @@ function createWindow() {
     },
   });
   // Open external links in the system browser, not inside the app window.
+  // Restrict to http/https so untrusted links cannot launch arbitrary protocol
+  // handlers (e.g. file: or custom schemes); ignore invalid URLs.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        shell.openExternal(url);
+      }
+    } catch {
+      // Ignore malformed URLs.
+    }
     return { action: "deny" };
   });
   win.loadURL(`http://${HOST}:${PORT}`);
@@ -119,9 +136,17 @@ function createWindow() {
 app.whenReady().then(async () => {
   startServer();
   try {
-    await waitForServer(`http://${HOST}:${PORT}`);
+    // Probe the health endpoint; only proceed once the server is actually ready.
+    await waitForServer(`http://${HOST}:${PORT}/api/health`);
   } catch (e) {
-    console.error(e);
+    // Do not open a window onto a dead server: clean up and exit with an error.
+    stopServer();
+    dialog.showErrorBox(
+      "시작 실패",
+      `로컬 서버를 시작하지 못했습니다.\n${e instanceof Error ? e.message : String(e)}`,
+    );
+    app.quit();
+    return;
   }
   createWindow();
 

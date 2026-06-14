@@ -55,7 +55,7 @@ async function main() {
   const png1024 = await sharp(svg, { density: 384 }).resize(1024, 1024).png().toBuffer();
   writeFileSync(PNG_PATH, png1024);
 
-  const images = [];
+  const images: { size: number; data: Buffer }[] = [];
   for (const size of ICO_SIZES) {
     images.push({ size, data: await pngBuffer(svg, size) });
   }

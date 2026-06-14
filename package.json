@@ -13,7 +13,8 @@
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed-super-admin.ts",
     "test:smoke": "tsx scripts/smoke-test.ts",
     "icons": "tsx scripts/generate-icons.ts",
-    "electron": "electron .",
+    "electron": "next build && electron .",
+    "electron:run": "electron .",
     "desktop:build": "next build",
     "dist": "next build && electron-builder",
     "dist:win": "next build && electron-builder --win"
