@@ -165,8 +165,12 @@ Electron으로 Next.js 앱을 PC에서 직접 구동하는 데스크톱 빌드�
 # 1) 빌드용 공개값 입력 (.env.local). NEXT_PUBLIC_* 는 빌드 시 바이너리에 인라인됩니다.
 #    NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
 npm install
-npm run dist:win   # next build + electron-builder --win → dist/ 에 .exe 생성
+npm run desktop:deps   # 데스크톱 전용 도구(electron, electron-builder) 설치
+npm run dist:win       # next build + electron-builder --win → dist/ 에 .exe 생성
 ```
+
+> 참고: `electron`/`electron-builder`는 웹(Vercel) 배포 빌드를 가볍게/안전하게 유지하기
+> 위해 기본 의존성에서 제외했습니다. 데스크톱 빌드 시에만 `npm run desktop:deps`로 설치합니다.
 
 ### 런타임 비밀 (서버 전용)
 
