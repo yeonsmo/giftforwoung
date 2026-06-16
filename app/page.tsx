@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SetupNotice } from "@/components/layout/SetupNotice";
 
 const FEATURES = [
   {
@@ -18,6 +19,7 @@ const FEATURES = [
 export default function HomePage() {
   return (
     <div className="space-y-12">
+      <SetupNotice />
       <section className="space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight">
           보험광고 법령 위반 검증 시스템
