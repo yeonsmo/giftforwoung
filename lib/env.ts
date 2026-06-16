@@ -66,11 +66,44 @@ const serverSchema = z.object({
 export type PublicEnv = z.infer<typeof publicSchema>;
 export type ServerEnv = z.infer<typeof serverSchema>;
 
-export const publicEnv: PublicEnv = publicSchema.parse({
-  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-});
+/**
+ * Public env, parsed leniently so the app BOOTS even when nothing is configured
+ * yet (first run). When required public vars are missing/invalid we fall back to
+ * safe placeholders and set `isSupabaseConfigured = false`, so the UI can show a
+ * "setup required" notice instead of crashing with a Zod error. Once real values
+ * are provided, the app works unchanged.
+ */
+const PLACEHOLDER_SUPABASE_URL = "https://not-configured.invalid";
+
+function resolvePublicEnv(): PublicEnv & { isSupabaseConfigured: boolean } {
+  const parsed = publicSchema.safeParse({
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  });
+  if (parsed.success) {
+    return { ...parsed.data, isSupabaseConfigured: true };
+  }
+  return {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL:
+      process.env.NEXT_PUBLIC_SUPABASE_URL || PLACEHOLDER_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "not-configured",
+    isSupabaseConfigured: false,
+  };
+}
+
+const resolved = resolvePublicEnv();
+
+export const publicEnv: PublicEnv = {
+  NEXT_PUBLIC_APP_URL: resolved.NEXT_PUBLIC_APP_URL,
+  NEXT_PUBLIC_SUPABASE_URL: resolved.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: resolved.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+};
+
+/** Whether Supabase public config is present. When false, show a setup notice. */
+export const isSupabaseConfigured = resolved.isSupabaseConfigured;
 
 let cachedServerEnv: ServerEnv | null = null;
 
